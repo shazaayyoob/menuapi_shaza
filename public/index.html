@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SpiceRoute Restaurant — Menu</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header>
+    <h1>SpiceRoute Restaurant</h1>
+    <p>Welcome! Fresh flavors inspired by Indian coastal and continental cuisine.</p>
+  </header>
+
+  <div class="controls">
+    <button id="fullMenuBtn">View Full Menu</button>
+    <button id="vegBtn">View Vegetarian Options</button>
+    <button id="categoriesBtn">View Categories</button>
+  </div>
+
+  <main>
+    <div id="output" class="output"></div>
+  </main>
+
+  <script>
+  const output = document.getElementById('output');
+  const fullBtn = document.getElementById('fullMenuBtn');
+  const vegBtn = document.getElementById('vegBtn');
+  const catBtn = document.getElementById('categoriesBtn');
+
+  function showError(msg) {
+    output.innerHTML = '<div class="error">' + msg + '</div>';
+  }
+
+  function displayMenu(items) {
+    if (!items.length) {
+      output.innerHTML = '<p>No items found.</p>';
+      return;
+    }
+    output.innerHTML = items.map(it => `
+      <div class="card">
+        <div class="card-header">
+          <h3>${it.name}</h3>
+          ${it.isVegetarian ? '<span class="badge">Veg</span>' : '<span class="badge nonveg">Non-Veg</span>'}
+        </div>
+        <div class="meta">
+          <span class="category">${it.category}</span>
+          <span class="price">₹ ${it.price}</span>
+        </div>
+        <p class="desc">${it.description}</p>
+      </div>
+    `).join('');
+  }
+
+  function displayCategories(data) {
+    if (!data.categories || !data.categories.length) {
+      output.innerHTML = '<p>No categories found.</p>';
+      return;
+    }
+    output.innerHTML = '<ul class="categories">' + data.categories.map(c => `
+      <li>${c.name} — ${c.itemCount} item(s)</li>
+    `).join('') + '</ul>';
+  }
+
+  async function fetchAndShow(path, displayFn) {
+    output.innerHTML = '<p>Loading...</p>';
+    try {
+      const res = await fetch(path);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      displayFn(data);
+    } catch (err) {
+      showError('Failed to load data: ' + err.message);
+    }
+  }
+
+  fullBtn.addEventListener('click', () => fetchAndShow('/menu', displayMenu));
+  vegBtn.addEventListener('click', () => fetchAndShow('/menu/vegetarian', displayMenu));
+  catBtn.addEventListener('click', () => fetchAndShow('/menu/categories', displayCategories));
+
+  // show full menu on initial load
+  fetchAndShow('/menu', displayMenu);
+  </script>
+</body>
+</html>
